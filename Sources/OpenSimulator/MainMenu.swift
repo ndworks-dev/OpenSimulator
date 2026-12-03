@@ -133,8 +133,24 @@ enum MainMenu {
         let menu = NSMenu(title: "Features")
         menu.addItem(item("Toggle Appearance", #selector(DeviceWindowController.toggleAppearance(_:)), "a", [.command, .shift]))
         menu.addItem(item("Open URL…", #selector(DeviceWindowController.openURL(_:)), "u", [.command, .shift]))
+        menu.addItem(submenu(locationMenu()))
         menu.addItem(.separator())
         menu.addItem(item("Simulate Memory Warning", #selector(DeviceWindowController.simulateMemoryWarning(_:)), "m", [.command, .shift]))
+        return menu
+    }
+
+    private static func locationMenu() -> NSMenu {
+        let menu = NSMenu(title: "Location")
+        let none = item("None", #selector(DeviceWindowController.setLocation(_:)))
+        none.representedObject = SimulatedLocation.none.rawValue
+        menu.addItem(none)
+        menu.addItem(item("Custom Location…", #selector(DeviceWindowController.setCustomLocation(_:))))
+        menu.addItem(.separator())
+        for name in SimulatedLocation.scenarios {
+            let entry = item(name, #selector(DeviceWindowController.setLocation(_:)))
+            entry.representedObject = SimulatedLocation.scenario(name).rawValue
+            menu.addItem(entry)
+        }
         return menu
     }
 

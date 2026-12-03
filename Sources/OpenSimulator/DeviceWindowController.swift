@@ -3,6 +3,7 @@ import CoreImage
 import MetalKit
 import SimBridge
 import SimulatorCore
+import SwiftUI
 import UniformTypeIdentifiers
 
 /// One window per device, like the classic Simulator. The window owns the device's display stream
@@ -971,6 +972,29 @@ final class DeviceWindowController: NSWindowController, NSWindowDelegate, NSMenu
         }
     }
 
+    @objc func setLocation(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let location = SimulatedLocation(rawValue: raw) else { return }
+        Task { await store.setLocation(location, for: udid) }
+    }
+
+    @objc func setCustomLocation(_ sender: Any?) {
+        guard let window, window.attachedSheet == nil else { return }
+        var current: Coordinate?
+        if case .custom(let point) = Preferences.location(for: udid) { current = point }
+        let sheet = NSWindow()
+        sheet.styleMask = [.titled]
+        sheet.contentViewController = NSHostingController(rootView: LocationSheet(
+            latitude: current.map { String($0.latitude) } ?? "",
+            longitude: current.map { String($0.longitude) } ?? ""
+        ) { [weak self, weak window, weak sheet] point in
+            if let sheet { window?.endSheet(sheet) }
+            guard let self, let point else { return }
+            Task { await self.store.setLocation(.custom(point), for: self.udid) }
+        })
+        window.beginSheet(sheet)
+    }
+
     @objc func restartDevice(_ sender: Any?) {
         Task { await cycle(erase: false) }
     }
@@ -1009,7 +1033,12 @@ final class DeviceWindowController: NSWindowController, NSWindowDelegate, NSMenu
         orientation = .portrait
         // A restarted foldable boots closed.
         posture = .closed
-        if ok { await attach() } else { overlay.show(store.lastError ?? "The simulator did not restart.") }
+        if ok {
+            await store.restoreLocation(for: udid)
+            await attach()
+        } else {
+            overlay.show(store.lastError ?? "The simulator did not restart.")
+        }
     }
 
     @objc func shutDownDevice(_ sender: Any?) {
@@ -1037,6 +1066,13 @@ final class DeviceWindowController: NSWindowController, NSWindowDelegate, NSMenu
         case #selector(setHingePosture(_:)):
             menuItem.state = isFoldable && menuItem.representedObject as? String == posture.rawValue ? .on : .off
             return isFoldable && Self.hingeHelper != nil && !lifecycleInFlight
+        case #selector(setLocation(_:)):
+            let raw = menuItem.representedObject as? String
+            menuItem.state = raw != nil && raw == Preferences.location(for: udid)?.rawValue ? .on : .off
+            return display != nil && !lifecycleInFlight
+        case #selector(setCustomLocation(_:)):
+            if case .custom = Preferences.location(for: udid) { menuItem.state = .on } else { menuItem.state = .off }
+            return display != nil && !lifecycleInFlight
         case #selector(toggleStayOnTop(_:)):
             menuItem.state = window?.level == .floating ? .on : .off
             return true

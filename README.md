@@ -101,6 +101,7 @@ OpenSimulator uses the Xcode chosen by `xcode-select -p`. To use a different one
 | Keyboard Settings (Settings › General › Keyboard) | I/O menu |
 | Toggle Light/Dark Appearance | ⇧⌘A |
 | Open URL | ⇧⌘U |
+| Set the location (coordinates, or a moving route) | Features › Location |
 | Simulate Memory Warning | ⇧⌘M |
 | Physical Size / Point Accurate / Pixel Accurate / Fit Screen | ⌘1 / ⌘2 / ⌘3 / ⌘4 |
 | Show Device Bezels | Window menu |
@@ -125,6 +126,11 @@ OpenSimulator uses the Xcode chosen by `xcode-select -p`. To use a different one
   show them. Hold ⌥ while dropping to send photos and apps to Files as well.
 - File › Send Files… copies files and folders to the Files app or to the Documents folder of an
   app you installed.
+- Features › Location sets where the device is. Custom Location… takes coordinates, or
+  a click on a map from Apple Maps. The map is behind a button because it adds about 90 MB of
+  memory (footprint) until you quit the app. A new simulator has no location, so apps that ask
+  for one wait or fail until you choose one. The choice is kept for each device and set again when
+  OpenSimulator boots it.
 - I/O › Keyboard Settings opens Settings › General › Keyboard, where Auto-Correction, Check
   Spelling and the other keyboard switches are. On iOS 26.5 simulators, tapping Keyboard in
   Settings shows a blank page, so this is the way to reach them.

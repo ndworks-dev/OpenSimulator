@@ -18,6 +18,7 @@ enum Preferences {
         static let servicesToApply = "ServiceGroupsToApply"
         static let serviceGroupsVersion = "ServiceGroupsVersion"
         static let checkForUpdates = "CheckForUpdates"
+        static let locations = "SimulatedLocations"
     }
 
     static func registerDefaults() {
@@ -68,6 +69,18 @@ enum Preferences {
         var all = defaults.dictionary(forKey: Key.disabledServiceGroups) as? [String: [String]] ?? [:]
         all[udid] = groups.isEmpty ? nil : groups.map(\.rawValue).sorted()
         defaults.set(all, forKey: Key.disabledServiceGroups)
+    }
+
+    /// The location last chosen from the menu, by device UDID. Nil when none ever was.
+    static func location(for udid: String) -> SimulatedLocation? {
+        let all = defaults.dictionary(forKey: Key.locations) as? [String: String] ?? [:]
+        return all[udid].flatMap(SimulatedLocation.init(rawValue:))
+    }
+
+    static func setLocation(_ location: SimulatedLocation?, for udid: String) {
+        var all = defaults.dictionary(forKey: Key.locations) as? [String: String] ?? [:]
+        all[udid] = location?.rawValue
+        defaults.set(all, forKey: Key.locations)
     }
 
     /// Devices whose service groups still have to be applied, which happens once they are booted.

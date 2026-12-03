@@ -168,7 +168,9 @@ final class SimulatorStore: ObservableObject {
     }
 
     func boot(_ udid: String) async -> Bool {
-        await perform(udid) { try await $0.waitUntilBooted(udid) }
+        let booted = await perform(udid) { try await $0.waitUntilBooted(udid) }
+        if booted { await restoreLocation(for: udid) }
+        return booted
     }
 
     func shutdown(_ udid: String) async {
@@ -197,6 +199,7 @@ final class SimulatorStore: ObservableObject {
         if deleted {
             Preferences.setDisabledServiceGroups([], for: udid)
             Preferences.servicesToApply.remove(udid)
+            Preferences.setLocation(nil, for: udid)
         }
     }
 
@@ -214,6 +217,21 @@ final class SimulatorStore: ObservableObject {
             setDisabledServiceGroups(disabledServices, for: created)
         }
         return created
+    }
+
+    // MARK: Location
+
+    func setLocation(_ location: SimulatedLocation, for udid: String) async {
+        if await perform(nil, { try await $0.setLocation(udid, location) }) {
+            Preferences.setLocation(location, for: udid)
+        }
+    }
+
+    /// iOS forgets the simulated location when it shuts down, so it is set again after a boot. Not
+    /// for a device that was already running, where it could undo one set with simctl since.
+    func restoreLocation(for udid: String) async {
+        guard let location = Preferences.location(for: udid), location != .none else { return }
+        await perform(nil) { try await $0.setLocation(udid, location) }
     }
 
     // MARK: Lightweight
